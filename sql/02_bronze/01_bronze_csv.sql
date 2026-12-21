@@ -34,14 +34,19 @@ PATTERN = '.*doctors.*\.csv'
 FILE_FORMAT = (FORMAT_NAME = FF_CSV)
 ON_ERROR = 'CONTINUE';
 
--- 3. Raw Patients Table
+-- 3. Raw Patients Table (All 11 CSV Columns)
 CREATE OR REPLACE TABLE RAW_PATIENTS (
-    PATIENT_ID   VARCHAR,
-    PATIENT_NAME VARCHAR,
-    GENDER       VARCHAR,
-    DOB          VARCHAR,
-    CITY         VARCHAR,
-    UPDATED_AT   VARCHAR
+    PATIENT_ID     VARCHAR,
+    FIRST_NAME     VARCHAR,
+    LAST_NAME      VARCHAR,
+    DOB            VARCHAR,
+    GENDER         VARCHAR,
+    PHONE          VARCHAR,
+    EMAIL          VARCHAR,
+    NATIONAL_ID    VARCHAR,
+    CITY           VARCHAR,
+    INSURANCE_PLAN VARCHAR,
+    UPDATED_AT     VARCHAR
 );
 
 COPY INTO RAW_PATIENTS

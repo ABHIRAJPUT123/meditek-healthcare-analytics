@@ -31,13 +31,19 @@ QUALIFY ROW_NUMBER() OVER (PARTITION BY TRIM(DOCTOR_ID) ORDER BY DOCTOR_NAME) = 
 -- 3. Clean Patients
 CREATE OR REPLACE TABLE CLEAN_PATIENTS AS
 SELECT
-    TRIM(PATIENT_ID)                           AS PATIENT_ID,
-    TRIM(PATIENT_NAME)                         AS PATIENT_NAME,
-    UPPER(TRIM(GENDER))                        AS GENDER,
-    TRY_TO_DATE(DOB)                           AS DOB,
+    TRIM(PATIENT_ID)                                   AS PATIENT_ID,
+    TRIM(FIRST_NAME)                                   AS FIRST_NAME,
+    TRIM(LAST_NAME)                                    AS LAST_NAME,
+    TRIM(FIRST_NAME) || ' ' || TRIM(LAST_NAME)         AS PATIENT_NAME,
+    TRY_TO_DATE(DOB)                                   AS DOB,
     DATEDIFF('year', TRY_TO_DATE(DOB), CURRENT_DATE()) AS AGE_YEARS,
-    COALESCE(NULLIF(TRIM(CITY), ''), 'Unknown') AS CITY,
-    TRY_TO_TIMESTAMP_NTZ(UPDATED_AT)           AS UPDATED_AT
+    UPPER(TRIM(GENDER))                                AS GENDER,
+    TRIM(PHONE)                                        AS PHONE,
+    LOWER(TRIM(EMAIL))                                 AS EMAIL,
+    TRIM(NATIONAL_ID)                                  AS NATIONAL_ID,
+    COALESCE(NULLIF(TRIM(CITY), ''), 'Unknown')        AS CITY,
+    COALESCE(NULLIF(TRIM(INSURANCE_PLAN), ''), 'None') AS INSURANCE_PLAN,
+    TRY_TO_TIMESTAMP_NTZ(UPDATED_AT)                   AS UPDATED_AT
 FROM BRONZE.RAW_PATIENTS
 WHERE PATIENT_ID IS NOT NULL
 QUALIFY ROW_NUMBER() OVER (
