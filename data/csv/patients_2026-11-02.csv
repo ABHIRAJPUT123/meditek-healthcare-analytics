@@ -1,0 +1,12 @@
+PATIENT_ID,FIRST_NAME,LAST_NAME,DOB,GENDER,PHONE,EMAIL,NATIONAL_ID,CITY,INSURANCE_PLAN,UPDATED_AT
+P1001,Aditi,Sharma,1992-04-12,Female,9876501001,aditi.sharma@example.com,NID1001,Jaipur,Star Health,2026-11-02 09:00:00
+P1002,Rahul,Verma,1987-08-23,Male,9876501002,rahul.verma@example.com,NID1002,Ajmer,HDFC Ergo,2026-11-02 09:10:00
+P1003,Neha,Gupta,1995-01-05,Female,9876501003,neha.gupta@example.com,NID1003,Jaipur,ICICI Lombard,2026-11-02 09:20:00
+P1004,Karan,Mehta,1980-11-17,Male,9876501004,karan.mehta@example.com,NID1004,Kota,Star Health,2026-11-02 09:30:00
+P1005,Pooja,Singh,2001-06-30,Female,9876501005,pooja.singh@example.com,NID1005,Jaipur,Niva Bupa,2026-11-02 09:40:00
+P1006,Vikram,Joshi,1976-02-14,Male,9876501006,vikram.joshi@example.com,NID1006,Ajmer,HDFC Ergo,2026-11-02 09:50:00
+P1007,Ananya,Rao,1998-09-09,Female,9876501007,ananya.rao@example.com,NID1007,Jaipur,Star Health,2026-11-02 10:00:00
+P1008,Mohit,Agarwal,1989-12-02,Male,9876501008,mohit.agarwal@example.com,NID1008,Kota,ICICI Lombard,2026-11-02 10:10:00
+P1009,Karan,Mishra,1993-03-21,Male,9876501009,karan.mishra@example.com,NID1009,Jaipur,Niva Bupa,2026-11-02 11:20:00
+P1010,Simran,Kaur,1990-07-18,Female,9876501010,simran.kaur@example.com,NID1010,Jaipur,HDFC Ergo,2026-11-02 10:30:00
+P1011,Dev,Choudhary,1996-05-11,Male,9876501011,dev.choudhary@example.com,NID1011,Ajmer,Star Health,2026-11-02 10:40:00
