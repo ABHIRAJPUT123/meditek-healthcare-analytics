@@ -2,116 +2,251 @@
 
 ### End-to-End Healthcare Data Engineering & Business Intelligence Project
 
-Meditek is a healthcare data engineering and analytics project designed to process hospital data in multiple file formats — CSV, JSON, and Parquet — using Python, AWS S3, Snowflake, and Power BI.
+Meditek Healthcare Analytics is a healthcare data engineering and business intelligence project built to work with hospital datasets in multiple formats — CSV, JSON, and Parquet.
 
-The project follows the **Medallion Architecture**, organizing data into Bronze, Silver, and Gold layers to demonstrate data ingestion, transformation, dimensional modeling, and business intelligence reporting.
+The project uses Python, AWS S3, Snowflake, SQL, and Microsoft Power BI to demonstrate how healthcare data can be inspected, stored, ingested, transformed, organized, and prepared for analytical reporting.
+
+It follows the **Medallion Architecture**, dividing the Snowflake data warehouse into three layers:
+
+- **Bronze:** Raw data ingestion.
+- **Silver:** Data cleaning and transformation.
+- **Gold:** Dimensional modeling using fact and dimension tables.
 
 ---
 
 ## Architecture Overview
 
-```mermaid
-<img width="3466" height="196" alt="image" src="https://github.com/user-attachments/assets/b5b81597-c083-46de-b6d9-2be40e22663a" />
-
+```text
+              SOURCE DATA
+          CSV | JSON | PARQUET
+                   |
+                   v
+             PYTHON SCRIPTS
+        Schema Inspection & S3 Upload
+                   |
+                   v
+                AWS S3
+           Data Landing Zone
+                   |
+                   v
+        SNOWFLAKE EXTERNAL STAGE
+               COPY INTO
+                   |
+                   v
+          +------------------+
+          |   BRONZE LAYER   |
+          |    Raw Data      |
+          +------------------+
+                   |
+                   v
+          +------------------+
+          |   SILVER LAYER   |
+          | Cleaning and     |
+          | Transformation  |
+          +------------------+
+                   |
+                   v
+          +------------------+
+          |    GOLD LAYER    |
+          | Dimensions and   |
+          | Fact Tables      |
+          +------------------+
+                   |
+                   v
+              POWER BI
+         Analytics Dashboard
 ```
+
+---
 
 ## Technology Stack
 
 | Category | Technologies |
 |---|---|
-| Programming | Python |
+| Programming Language | Python |
 | Data Processing | Pandas, PyArrow |
 | Cloud Storage | AWS S3 |
 | Cloud Access | AWS IAM |
 | Data Warehouse | Snowflake |
-| Data Transformation | SQL |
-| Architecture | Medallion Architecture |
+| Query Language | SQL |
+| Data Ingestion | Snowflake External Stage, COPY INTO |
+| Data Architecture | Medallion Architecture |
 | Data Modeling | Star Schema |
-| Visualization | Microsoft Power BI |
-| Version Control | Git & GitHub |
+| Business Intelligence | Microsoft Power BI |
+| Version Control | Git, GitHub |
 
-## Dataset Overview
+---
 
-The project works with three different data formats.
+## Project Dataset
 
-### 1. CSV Files — Structured Data
+The project contains three types of healthcare datasets.
 
-| File | Description |
+### 1. CSV — Structured Data
+
+CSV files contain structured hospital information.
+
+| File Name | Description |
 |---|---|
-| `departments.csv` | Hospital department information |
-| `doctors.csv` | Doctor details, department and specialization |
+| `departments.csv` | Hospital department details |
+| `doctors.csv` | Doctor information, department and specialization |
 | `patients_2026-11-01.csv` | Patient demographic and insurance information |
 
-### 2. JSON Files — Semi-Structured Data
+**Dataset details:**
+- 5 hospital departments.
+- 8 doctor records.
+- 10 patient records.
 
-Five daily visit files covering November 1–5, 2026.
+### 2. JSON — Semi-Structured Data
 
-The JSON datasets contain:
+The project contains five daily patient visit files covering November 1–5, 2026.
 
-- Visit identification and patient details.
+| File Name | Description |
+|---|---|
+| `visits_2026-11-01.json` | Day 1 visit records |
+| `visits_2026-11-02.json` | Day 2 visit records and updates |
+| `visits_2026-11-03.json` | Day 3 visit records and updates |
+| `visits_2026-11-04.json` | Day 4 visit records and updates |
+| `visits_2026-11-05.json` | Day 5 visit records and updates |
+
+JSON records contain:
+
+- Visit ID and patient ID.
 - Doctor and department references.
-- Visit date, time and type.
+- Visit timestamp and visit type.
 - Diagnosis information stored as an array.
 - Billing information stored as a nested object.
-- Visit status and update timestamps.
+- Visit status.
+- Record update timestamps.
 
-The dataset also contains updates to previously recorded visit IDs.
+The daily files also contain updates to previously recorded visit IDs, making the dataset useful for understanding changing records and latest-record selection.
 
-### 3. Parquet Files — Columnar Data
+The files use the JSON Lines (NDJSON) format, with one JSON object per line.
 
-| Dataset | Files | Description |
+### 3. Parquet — Columnar Data
+
+The project contains two Parquet datasets, with five daily files each.
+
+| Dataset | Number of Files | Description |
 |---|---:|---|
 | Device Vitals | 5 | Patient device readings |
-| Lab Results | 5 | Laboratory test results |
+| Lab Results | 5 | Laboratory test records |
 
-Parquet schemas are inspected using Python and PyArrow before defining transformations.
+Parquet files are inspected using Python and PyArrow to understand their schemas and sample records before defining transformations.
+
+---
 
 ## Data Engineering Workflow
 
-### 1. Source Data Inspection
+### 1. Source Data Inspection Using Python
 
-The `scripts/inspect_schemas.py` script inspects the supplied datasets.
+The project includes:
+
+`scripts/inspect_schemas.py`
+
+This script is used to inspect selected source files before loading them into Snowflake.
+
+**Operations performed:**
 
 - Reads CSV columns and sample records using Pandas.
-- Identifies JSON structure and sample records.
+- Identifies the structure of a JSON file.
+- Handles JSON Array and NDJSON formats.
 - Reads Parquet schemas using PyArrow.
-- Helps understand source fields before defining Snowflake transformations.
+- Displays sample records from selected datasets.
 
-### 2. Data Upload to AWS S3
+This inspection helps understand source data structures before defining Snowflake tables and transformations.
 
-The `scripts/upload_to_s3.py` script uploads source files to an AWS S3 bucket.
+**Note:** The current inspection script checks the configured CSV files, the November 1 JSON file, and the November 1 Parquet files. It does not scan every daily file.
 
-The script organizes uploaded data into separate folders:
+### 2. Uploading Data to AWS S3
+
+The project includes:
+
+`scripts/upload_to_s3.py`
+
+Python Boto3 is used to upload the source datasets to AWS S3.
+
+**S3 Configuration**
+
+| Property | Value |
+|---|---|
+| Bucket | `meditek-snowflake-project-gm2026-final` |
+| Region | `ap-southeast-2` |
+| Upload Library | Boto3 |
+
+**S3 Folder Structure**
 
 ```text
-s3://<bucket-name>/
+s3://meditek-snowflake-project-gm2026-final/
+│
 ├── csv/
+│   ├── departments.csv
+│   ├── doctors.csv
+│   └── patients_2026-11-01.csv
+│
 ├── json/
+│   ├── visits_2026-11-01.json
+│   ├── visits_2026-11-02.json
+│   ├── visits_2026-11-03.json
+│   ├── visits_2026-11-04.json
+│   └── visits_2026-11-05.json
+│
 └── parquet/
+    ├── device_vitals_2026-11-01.parquet
+    ├── device_vitals_2026-11-02.parquet
+    ├── device_vitals_2026-11-03.parquet
+    ├── device_vitals_2026-11-04.parquet
+    ├── device_vitals_2026-11-05.parquet
+    ├── lab_results_2026-11-01.parquet
+    ├── lab_results_2026-11-02.parquet
+    ├── lab_results_2026-11-03.parquet
+    ├── lab_results_2026-11-04.parquet
+    └── lab_results_2026-11-05.parquet
 ```
 
-The CSV upload is restricted to the configured departments, doctors, and November 1 patient file. JSON and Parquet files are uploaded from their respective folders.
+The upload script is configured to upload:
 
-AWS IAM permissions and Snowflake storage integration are used to provide controlled access to S3 data.
+- 3 selected CSV files.
+- 5 JSON files.
+- 10 Parquet files.
 
-### 3. Snowflake Setup
+**Total configured upload: 18 files.**
 
-The SQL scripts define the Snowflake database, warehouse, schemas, file formats, and external stage.
+AWS credentials and IAM permissions are required to access the S3 bucket.
 
-The repository's SQL scripts use:
+### 3. Snowflake Environment Setup
 
-- Database: `MEDITEK_DB`
-- Schemas: `BRONZE`, `SILVER`, `GOLD`
-- File formats: CSV, JSON, Parquet
-- External stage: `MEDITEK_S3_STAGE`
+The Snowflake setup scripts are stored in:
 
-The external stage is configured to connect Snowflake to the S3 bucket through a storage integration.
+`sql/01_setup/`
+
+The repository defines the following Snowflake objects:
+
+| Object | Name |
+|---|---|
+| Warehouse | `MEDITEK_WH` |
+| Database | `MEDITEK_DB` |
+| Bronze Schema | `BRONZE` |
+| Silver Schema | `SILVER` |
+| Gold Schema | `GOLD` |
+| CSV File Format | `FF_CSV` |
+| JSON File Format | `FF_JSON` |
+| Parquet File Format | `FF_PARQUET` |
+| External Stage | `MEDITEK_S3_STAGE` |
+| Storage Integration Reference | `MEDITEK_S3_INT` |
+
+The external stage is configured to access the AWS S3 bucket through a Snowflake storage integration.
+
+The file formats define how Snowflake reads CSV, JSON, and Parquet files.
 
 ### 4. Bronze Layer — Raw Data Ingestion
 
-The Bronze layer defines raw tables for source data.
+The Bronze layer is designed to store source data in raw tables before applying cleaning and transformation logic.
 
-| Source | Bronze Table |
+SQL directory:
+
+`sql/02_bronze/`
+
+| Source Dataset | Bronze Table |
 |---|---|
 | Departments CSV | `RAW_DEPARTMENTS` |
 | Doctors CSV | `RAW_DOCTORS` |
@@ -120,13 +255,23 @@ The Bronze layer defines raw tables for source data.
 | Device Vitals Parquet | `RAW_DEVICE_VITALS` |
 | Lab Results Parquet | `RAW_LAB_RESULTS` |
 
-Data loading is defined through Snowflake `COPY INTO` commands using the external stage.
+**Ingestion approach:**
 
-JSON and Parquet records are stored in `VARIANT` columns for semi-structured data processing.
+- CSV data is loaded into structured columns.
+- JSON data is stored in a `VARIANT` column.
+- Parquet data is stored in a `VARIANT` column.
+- Snowflake `COPY INTO` statements define the loading operations.
+- A `LOADED_AT` timestamp is maintained for the semi-structured Bronze tables.
+
+This layer provides the raw-data foundation for downstream transformations.
 
 ### 5. Silver Layer — Data Cleaning and Transformation
 
-The Silver SQL scripts define cleaning and standardization transformations.
+The Silver layer contains SQL transformations designed to clean, standardize, and prepare the Bronze data.
+
+SQL directory:
+
+`sql/03_silver/`
 
 | Silver Table | Transformation Logic |
 |---|---|
@@ -134,48 +279,64 @@ The Silver SQL scripts define cleaning and standardization transformations.
 | `CLEAN_DOCTORS` | Standardization and numeric conversion |
 | `CLEAN_PATIENTS` | Date conversion, age calculation and deduplication |
 | `CLEAN_VISITS` | JSON field extraction, timestamp conversion and latest-record selection |
-| `CLEAN_DEVICE_VITALS` | Metric extraction and abnormal-vital flagging |
-| `CLEAN_LAB_RESULTS` | Lab field extraction and abnormal-result flagging |
+| `CLEAN_DEVICE_VITALS` | Metric extraction and abnormal-vital classification |
+| `CLEAN_LAB_RESULTS` | Lab field extraction and abnormal-result classification |
 
-Key SQL techniques used in the scripts include:
+**SQL techniques used:**
 
-- `TRIM()` and `UPPER()` for standardization.
-- `TRY_TO_NUMBER()` and `TRY_TO_DATE()` for safe type conversion.
-- `ROW_NUMBER()` for duplicate handling.
-- `QUALIFY` for selecting records.
-- `VARIANT` field extraction for JSON and Parquet data.
-- `CASE` expressions for abnormal-result classification.
+- `TRIM()` — removes unwanted spaces.
+- `UPPER()` — standardizes text values.
+- `TRY_TO_NUMBER()` — safely converts numeric values.
+- `TRY_TO_DATE()` — converts date values.
+- `TRY_TO_TIMESTAMP_NTZ()` — converts timestamp values.
+- `ROW_NUMBER()` — assigns row numbers for duplicate handling.
+- `QUALIFY` — filters records using window-function results.
+- `VARIANT` — processes semi-structured JSON and Parquet data.
+- `CASE` — classifies abnormal readings and results.
+- `DATEDIFF()` — calculates patient age in years.
 
-**Implementation note:** The current Silver SQL scripts require source-column and JSON-path alignment before execution. In particular, the patient CSV column structure and nested visit JSON fields must be matched with their corresponding Bronze and Silver definitions. Parquet field mappings should also be verified against the actual source schemas.
+**Source alignment note:** The current SQL scripts contain source-column and JSON-path differences that need correction before successful execution. The patient CSV has separate `FIRST_NAME` and `LAST_NAME` fields, while the current patient SQL expects `PATIENT_NAME`. The visit JSON contains nested `billing` fields and a singular `diagnosis` array, while the current Silver SQL uses top-level billing fields and `diagnoses`. Parquet field mappings also need validation against the actual source schemas.
 
-### 6. Gold Layer — Analytics-Ready Data Modeling
+### 6. Gold Layer — Dimensional Modeling
 
-The Gold SQL scripts define dimensions and fact tables for analytical reporting.
+The Gold layer is designed to organize the transformed Silver data into dimension and fact tables for analytical reporting.
 
-**Dimension Tables**
+SQL directory:
+
+`sql/04_gold/`
+
+#### Dimension Tables
 
 | Table | Purpose |
 |---|---|
-| `DIM_DATE` | Calendar attributes |
-| `DIM_DEPARTMENTS` | Department details |
-| `DIM_DOCTORS` | Doctor details |
-| `DIM_PATIENTS` | Patient details |
+| `DIM_DATE` | Calendar attributes such as year, month and day |
+| `DIM_DEPARTMENTS` | Hospital department information |
+| `DIM_DOCTORS` | Doctor details and specialization |
+| `DIM_PATIENTS` | Patient demographic information |
 
-**Fact Tables**
+#### Fact Tables
 
 | Table | Purpose |
 |---|---|
-| `FACT_VISITS` | Visit and billing information |
+| `FACT_VISITS` | Patient visits and billing information |
 | `FACT_DEVICE_VITALS` | Patient device readings |
-| `FACT_LAB_RESULTS` | Laboratory results |
+| `FACT_LAB_RESULTS` | Laboratory test results |
 
-The Gold layer follows a Star Schema-style dimensional modeling approach and provides a foundation for Power BI analytics.
+The Gold SQL scripts follow a Star Schema-style dimensional modeling approach.
+
+Dimension tables provide descriptive information, while fact tables contain measurable healthcare events and readings.
+
+This layer is intended to provide a foundation for business intelligence and analytical reporting.
+
+---
 
 ## Power BI Dashboard
 
-The project repository includes a Power BI report file and dashboard screenshots.
+The repository includes a Power BI report file:
 
-**Dashboard File:** `PowerBi/Meditek_Analytics_Dashboard.pbix`
+`PowerBi/Meditek_Analytics_Dashboard.pbix`
+
+The repository also contains dashboard screenshots.
 
 ### Executive Overview
 
@@ -185,7 +346,11 @@ The project repository includes a Power BI report file and dashboard screenshots
 
 ![Clinical Vitals](Screenshots/clinical_vitals.png)
 
-The dashboard is intended to present healthcare analytics using the Gold-layer data model. Actual Snowflake connection, data loading, and refresh status should be verified in Power BI Desktop.
+The report is intended to present healthcare analytics using the project's analytical data model.
+
+The actual Snowflake connection, data loading, and report refresh status must be verified in Power BI Desktop.
+
+---
 
 ## Repository Structure
 
@@ -251,12 +416,15 @@ meditek-healthcare-analytics/
 └── README.md
 ```
 
-## How to Run
+---
+
+## How to Run the Project
 
 ### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/ABHIRAJPUT123/meditek-healthcare-analytics.git
+
 cd meditek-healthcare-analytics
 ```
 
@@ -266,7 +434,7 @@ cd meditek-healthcare-analytics
 pip install boto3 pandas pyarrow
 ```
 
-### 3. Inspect the Source Data
+### 3. Inspect Source Data
 
 ```bash
 python scripts/inspect_schemas.py
@@ -274,9 +442,9 @@ python scripts/inspect_schemas.py
 
 ### 4. Configure AWS Credentials
 
-Configure valid AWS credentials or an authorized AWS SSO session. Update the bucket configuration in the upload script if required.
+Configure valid AWS credentials or an authorized AWS SSO session with the necessary S3 permissions.
 
-### 5. Upload Source Files to S3
+### 5. Upload Data to AWS S3
 
 ```bash
 python scripts/upload_to_s3.py
@@ -284,33 +452,47 @@ python scripts/upload_to_s3.py
 
 ### 6. Configure Snowflake
 
-Configure the warehouse, database, schemas, storage integration, file formats, and external stage according to the SQL scripts and your Snowflake account.
+Execute the setup SQL scripts after configuring the required Snowflake warehouse, database, schemas, storage integration, file formats, and external stage.
 
-### 7. Execute SQL Scripts
+### 7. Execute Bronze, Silver and Gold SQL
 
-Execute the setup, Bronze, Silver, and Gold SQL scripts in the appropriate order after aligning source-column definitions, JSON paths, and integration settings with your environment.
+Run the SQL scripts in the appropriate order.
+
+Before execution, align the source-column definitions, JSON paths, Parquet field mappings, and storage integration settings with the actual datasets and Snowflake environment.
 
 ### 8. Open the Power BI Report
 
-Open the `.pbix` file in Power BI Desktop and configure a valid Snowflake connection before refreshing the report.
+Open `PowerBi/Meditek_Analytics_Dashboard.pbix` in Power BI Desktop, configure a valid Snowflake connection, and verify the report refresh.
 
-**Note:** These steps describe the intended workflow. Successful execution and live connectivity should be verified in the respective AWS, Snowflake, and Power BI environments.
+**Important:** These instructions describe the intended project workflow. Successful execution and live connectivity must be verified in AWS, Snowflake, and Power BI separately.
+
+---
 
 ## Key Learning Outcomes
 
-- Working with structured and semi-structured datasets.
-- Inspecting CSV, JSON, and Parquet schemas using Python.
-- Uploading data to AWS S3 using Boto3.
-- Understanding AWS IAM and Snowflake storage integrations.
-- Loading raw data into Snowflake using external stages and `COPY INTO`.
-- Understanding and applying the Medallion Architecture.
-- Transforming data using Snowflake SQL.
-- Creating dimension and fact tables using Star Schema modeling.
-- Preparing analytics-ready data for Power BI.
+Through this project, the following data engineering and analytics concepts are explored:
+
+- Working with structured and semi-structured healthcare datasets.
+- Understanding CSV, JSON, and Parquet file formats.
+- Inspecting data schemas using Python, Pandas, and PyArrow.
+- Uploading datasets to AWS S3 using Boto3.
+- Understanding AWS IAM permissions.
+- Configuring Snowflake storage integrations and external stages.
+- Defining Snowflake file formats.
+- Understanding raw data ingestion using `COPY INTO`.
+- Applying the Medallion Architecture.
+- Cleaning and transforming data using Snowflake SQL.
+- Working with `VARIANT` data.
+- Handling duplicate and updated records using window functions.
+- Creating dimension and fact tables.
+- Understanding Star Schema dimensional modeling.
+- Preparing healthcare datasets for business intelligence reporting.
+
+---
 
 ## Repository
 
-[Meditek Healthcare Analytics — GitHub](https://github.com/ABHIRAJPUT123/meditek-healthcare-analytics)
+**GitHub:** [Meditek Healthcare Analytics](https://github.com/ABHIRAJPUT123/meditek-healthcare-analytics)
 
 ---
 
