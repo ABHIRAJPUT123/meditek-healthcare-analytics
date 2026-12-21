@@ -40,8 +40,36 @@ SELECT
     EXPERIENCE_YEARS
 FROM SILVER.CLEAN_DOCTORS;
 
--- 4. Patients Dimension
+-- 4. Patients Dimension (Includes Fallback Rows for Unregistered Patient IDs)
 CREATE OR REPLACE TABLE DIM_PATIENTS AS
+WITH all_fact_patients AS (
+    SELECT DISTINCT PATIENT_ID FROM SILVER.CLEAN_VISITS WHERE PATIENT_ID IS NOT NULL
+    UNION
+    SELECT DISTINCT PATIENT_ID FROM SILVER.CLEAN_DEVICE_VITALS WHERE PATIENT_ID IS NOT NULL
+    UNION
+    SELECT DISTINCT PATIENT_ID FROM SILVER.CLEAN_LAB_RESULTS WHERE PATIENT_ID IS NOT NULL
+),
+missing_patients AS (
+    SELECT
+        f.PATIENT_ID,
+        'Unknown'                          AS FIRST_NAME,
+        'Patient'                          AS LAST_NAME,
+        'Unknown (' || f.PATIENT_ID || ')' AS PATIENT_NAME,
+        NULL::DATE                         AS DOB,
+        NULL::NUMBER                       AS AGE_YEARS,
+        'UNKNOWN'                          AS GENDER,
+        NULL::VARCHAR                      AS PHONE,
+        NULL::VARCHAR                      AS EMAIL,
+        NULL::VARCHAR                      AS NATIONAL_ID,
+        'Unknown'                          AS CITY,
+        'Unknown'                          AS INSURANCE_PLAN
+    FROM all_fact_patients f
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM SILVER.CLEAN_PATIENTS p
+        WHERE p.PATIENT_ID = f.PATIENT_ID
+    )
+)
 SELECT
     PATIENT_ID,
     FIRST_NAME,
@@ -55,4 +83,6 @@ SELECT
     NATIONAL_ID,
     CITY,
     INSURANCE_PLAN
-FROM SILVER.CLEAN_PATIENTS;
+FROM SILVER.CLEAN_PATIENTS
+UNION ALL
+SELECT * FROM missing_patients;

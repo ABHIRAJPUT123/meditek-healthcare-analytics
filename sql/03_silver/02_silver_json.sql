@@ -6,13 +6,21 @@ USE WAREHOUSE MEDITEK_WH;
 USE DATABASE MEDITEK_DB;
 USE SCHEMA SILVER;
 
--- 1. Clean Visits (Flattened Nested Billing Object)
+-- 1. Clean Visits (Standardized IDs + Flattened Nested Billing)
 CREATE OR REPLACE TABLE CLEAN_VISITS AS
 SELECT
-    RAW_DATA:visit_id::VARCHAR                                  AS VISIT_ID,
-    RAW_DATA:patient_id::VARCHAR                                AS PATIENT_ID,
-    RAW_DATA:doctor_id::VARCHAR                                 AS DOCTOR_ID,
-    RAW_DATA:dept_id::VARCHAR                                   AS DEPT_ID,
+    TRIM(RAW_DATA:visit_id::VARCHAR)                            AS VISIT_ID,
+    TRIM(RAW_DATA:patient_id::VARCHAR)                          AS PATIENT_ID,
+    CASE
+        WHEN REGEXP_LIKE(TRIM(RAW_DATA:doctor_id::VARCHAR), '^DR[0-9]{2}$')
+            THEN 'DOC0' || SUBSTR(TRIM(RAW_DATA:doctor_id::VARCHAR), 3)
+        ELSE TRIM(RAW_DATA:doctor_id::VARCHAR)
+    END                                                         AS DOCTOR_ID,
+    CASE
+        WHEN REGEXP_LIKE(TRIM(RAW_DATA:dept_id::VARCHAR), '^D[0-9]{2}$')
+            THEN 'D0' || SUBSTR(TRIM(RAW_DATA:dept_id::VARCHAR), 2)
+        ELSE TRIM(RAW_DATA:dept_id::VARCHAR)
+    END                                                         AS DEPT_ID,
     TRY_TO_TIMESTAMP_NTZ(RAW_DATA:visit_ts::VARCHAR)            AS VISIT_TS,
     TRY_TO_TIMESTAMP_NTZ(RAW_DATA:visit_ts::VARCHAR)::DATE      AS VISIT_DATE,
     UPPER(TRIM(RAW_DATA:visit_type::VARCHAR))                   AS VISIT_TYPE,
@@ -25,21 +33,33 @@ SELECT
 FROM BRONZE.RAW_VISITS
 WHERE RAW_DATA:visit_id IS NOT NULL
 QUALIFY ROW_NUMBER() OVER (
-    PARTITION BY RAW_DATA:visit_id::VARCHAR
+    PARTITION BY TRIM(RAW_DATA:visit_id::VARCHAR)
     ORDER BY TRY_TO_TIMESTAMP_NTZ(RAW_DATA:updated_at::VARCHAR) DESC NULLS LAST
 ) = 1;
 
--- 2. Clean Visit Diagnoses (Exploded Diagnosis Array)
+-- 2. Clean Visit Diagnoses (Select Latest Visit First, Then Flatten)
 CREATE OR REPLACE TABLE CLEAN_VISIT_DIAGNOSES AS
+WITH latest_visits AS (
+    SELECT
+        TRIM(RAW_DATA:visit_id::VARCHAR)                   AS VISIT_ID,
+        TRIM(RAW_DATA:patient_id::VARCHAR)                 AS PATIENT_ID,
+        RAW_DATA:diagnosis                                 AS DIAGNOSIS_ARRAY,
+        TRY_TO_TIMESTAMP_NTZ(RAW_DATA:updated_at::VARCHAR) AS UPDATED_AT
+    FROM BRONZE.RAW_VISITS
+    WHERE RAW_DATA:visit_id IS NOT NULL
+    QUALIFY ROW_NUMBER() OVER (
+        PARTITION BY TRIM(RAW_DATA:visit_id::VARCHAR)
+        ORDER BY TRY_TO_TIMESTAMP_NTZ(RAW_DATA:updated_at::VARCHAR) DESC NULLS LAST
+    ) = 1
+)
 SELECT
-    v.RAW_DATA:visit_id::VARCHAR            AS VISIT_ID,
-    v.RAW_DATA:patient_id::VARCHAR          AS PATIENT_ID,
-    d.value:icd10::VARCHAR                  AS ICD10_CODE,
-    d.value:description::VARCHAR            AS DIAGNOSIS_DESCRIPTION
-FROM BRONZE.RAW_VISITS v,
-LATERAL FLATTEN(input => v.RAW_DATA:diagnosis) d
-WHERE v.RAW_DATA:visit_id IS NOT NULL
+    v.VISIT_ID,
+    v.PATIENT_ID,
+    d.value:icd10::VARCHAR       AS ICD10_CODE,
+    d.value:description::VARCHAR AS DIAGNOSIS_DESCRIPTION
+FROM latest_visits v,
+LATERAL FLATTEN(input => v.DIAGNOSIS_ARRAY) d
 QUALIFY ROW_NUMBER() OVER (
-    PARTITION BY v.RAW_DATA:visit_id::VARCHAR, d.value:icd10::VARCHAR
-    ORDER BY TRY_TO_TIMESTAMP_NTZ(v.RAW_DATA:updated_at::VARCHAR) DESC NULLS LAST
+    PARTITION BY v.VISIT_ID, d.value:icd10::VARCHAR
+    ORDER BY v.UPDATED_AT DESC NULLS LAST
 ) = 1;
