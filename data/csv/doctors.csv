@@ -1,0 +1,9 @@
+DOCTOR_ID,DOCTOR_NAME,DEPT_ID,SPECIALITY,EXPERIENCE_YEARS
+DOC001,Dr. Aarav Sharma,D001,Cardiology,12
+DOC002,Dr. Meera Gupta,D002,Neurology,9
+DOC003,Dr. Rohan Verma,D003,Orthopedics,15
+DOC004,Dr. Isha Jain,D004,Pediatrics,7
+DOC005,Dr. Kabir Singh,D001,Cardiology,11
+DOC006,Dr. Nisha Mehta,D005,Dermatology,6
+DOC007,Dr. Arjun Rao,D002,Neurology,10
+DOC008,Dr. Sana Khan,D003,Orthopedics,8
